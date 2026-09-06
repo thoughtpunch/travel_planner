@@ -306,7 +306,12 @@ class ActivityAttachment(Base):
     __tablename__ = "activity_attachment"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    activity_id: Mapped[int] = mapped_column(ForeignKey("activity_option.id"), index=True)
+    activity_id: Mapped[int | None] = mapped_column(
+        ForeignKey("activity_option.id", ondelete="CASCADE"), index=True, default=None
+    )
+    leg_id: Mapped[int | None] = mapped_column(
+        ForeignKey("wiki_leg.id", ondelete="CASCADE"), index=True, default=None
+    )
     filename: Mapped[str]
     storage_key: Mapped[str] = mapped_column(unique=True)
     content_type: Mapped[str] = mapped_column(default="application/octet-stream")

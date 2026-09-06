@@ -235,6 +235,34 @@ def test_attachment_upload_download_and_delete(wiki_client):
     assert saved["attachments"] == []
 
 
+def test_leg_ticket_upload_download_and_delete(wiki_client):
+    wiki = wiki_client.get("/api/wiki").json()
+    leg = next(item for item in wiki["legs"] if item["source_key"] == "rome-venice")
+
+    uploaded = wiki_client.post(
+        f"/api/wiki/legs/{leg['id']}/attachments",
+        files={"attachment": ("family-ticket.pdf", b"ticket confirmation", "application/pdf")},
+    )
+    assert uploaded.status_code == 201
+    attachment = uploaded.json()
+
+    downloaded = wiki_client.get(attachment["download_url"])
+    assert downloaded.status_code == 200
+    assert downloaded.content == b"ticket confirmation"
+
+    wiki = wiki_client.get("/api/wiki").json()
+    saved = next(item for item in wiki["legs"] if item["id"] == leg["id"])
+    assert saved["attachments"][0]["filename"] == "family-ticket.pdf"
+
+    deleted = wiki_client.delete(f"/api/wiki/attachments/{attachment['id']}")
+    assert deleted.status_code == 200
+    assert wiki_client.get(attachment["download_url"]).status_code == 404
+
+    wiki = wiki_client.get("/api/wiki").json()
+    saved = next(item for item in wiki["legs"] if item["id"] == leg["id"])
+    assert saved["attachments"] == []
+
+
 def test_refund_cannot_exceed_payment(wiki_client):
     activity = _create_selected_activity(wiki_client)
     response = wiki_client.patch(f"/api/wiki/activities/{activity['id']}", json={

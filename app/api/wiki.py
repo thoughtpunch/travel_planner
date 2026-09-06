@@ -214,13 +214,17 @@ def _activity_dict(
         "source_details": item.source_details or {}, "notes": item.notes,
         "selection_status": item.selection_status, "scheduled_date": item.scheduled_date,
         "scheduled_time": item.scheduled_time, "user_url": item.user_url,
-        "attachments": [{
-            "id": attachment.id, "filename": attachment.filename,
-            "content_type": attachment.content_type, "size_bytes": attachment.size_bytes,
-            "download_url": f"/api/wiki/attachments/{attachment.id}",
-        } for attachment in (attachments or [])],
+        "attachments": [_attachment_dict(attachment) for attachment in (attachments or [])],
         "cost": _cost_dict(linked_cost) if linked_cost else None,
         "is_archived": item.is_archived,
+    }
+
+
+def _attachment_dict(attachment: ActivityAttachment) -> dict:
+    return {
+        "id": attachment.id, "filename": attachment.filename,
+        "content_type": attachment.content_type, "size_bytes": attachment.size_bytes,
+        "download_url": f"/api/wiki/attachments/{attachment.id}",
     }
 
 
@@ -374,15 +378,16 @@ def get_wiki() -> dict:
             .where(ActivityOption.is_archived.is_(False))
             .order_by(ActivityOption.stop_ordinal, ActivityOption.title)
         ).all()
-        activity_ids = [activity.id for activity in activities]
         attachments = session.scalars(
-            select(ActivityAttachment)
-            .where(ActivityAttachment.activity_id.in_(activity_ids))
-            .order_by(ActivityAttachment.created_at)
-        ).all() if activity_ids else []
+            select(ActivityAttachment).order_by(ActivityAttachment.created_at)
+        ).all()
         attachments_by_activity: dict[int, list[ActivityAttachment]] = {}
+        attachments_by_leg: dict[int, list[ActivityAttachment]] = {}
         for attachment in attachments:
-            attachments_by_activity.setdefault(attachment.activity_id, []).append(attachment)
+            if attachment.activity_id is not None:
+                attachments_by_activity.setdefault(attachment.activity_id, []).append(attachment)
+            if attachment.leg_id is not None:
+                attachments_by_leg.setdefault(attachment.leg_id, []).append(attachment)
         costs = session.scalars(
             select(TripCost).where(TripCost.is_archived.is_(False)).order_by(TripCost.category, TripCost.id)
         ).all()
@@ -410,6 +415,10 @@ def get_wiki() -> dict:
                 "booking_status": leg.booking_status, "confirmation": leg.confirmation,
                 "party_size": leg.party_size, "cost": _as_money(leg.cost_cents),
                 "currency": leg.currency, "notes": leg.notes,
+                "attachments": [
+                    _attachment_dict(attachment)
+                    for attachment in attachments_by_leg.get(leg.id, [])
+                ],
             } for leg in legs],
             "stays": [{
                 "id": stay.id, "source_key": stay.source_key, "stop_slug": stay.stop_slug,
@@ -693,30 +702,57 @@ async def upload_activity_attachment(
         if activity is None or activity.is_archived:
             raise HTTPException(404, "activity not found")
         content = await attachment.read(10 * 1024 * 1024 + 1)
-        if len(content) > 10 * 1024 * 1024:
-            raise HTTPException(413, "attachment must be 10 MB or smaller")
-        filename = Path(attachment.filename or "attachment").name
-        storage_key = f"{uuid4().hex}-{filename}"
-        upload_dir = Path(settings.upload_dir)
-        upload_dir.mkdir(parents=True, exist_ok=True)
-        (upload_dir / storage_key).write_bytes(content)
-        record = ActivityAttachment(
-            activity_id=activity.id, filename=filename, storage_key=storage_key,
-            content_type=attachment.content_type or "application/octet-stream",
-            size_bytes=len(content),
+        record = _store_attachment(
+            session, attachment, content, activity_id=activity.id,
         )
-        session.add(record)
-        session.commit()
-        session.refresh(record)
-        return {
-            "id": record.id, "filename": record.filename,
-            "content_type": record.content_type, "size_bytes": record.size_bytes,
-            "download_url": f"/api/wiki/attachments/{record.id}",
-        }
+        return _attachment_dict(record)
+
+
+@router.post("/legs/{leg_id}/attachments", status_code=201)
+async def upload_leg_attachment(
+    leg_id: int,
+    attachment: Annotated[UploadFile, File()],
+) -> dict:
+    with get_session() as session:
+        leg = session.get(WikiLeg, leg_id)
+        if leg is None:
+            raise HTTPException(404, "leg not found")
+        content = await attachment.read(10 * 1024 * 1024 + 1)
+        record = _store_attachment(session, attachment, content, leg_id=leg.id)
+        return _attachment_dict(record)
+
+
+def _store_attachment(
+    session,
+    attachment: UploadFile,
+    content: bytes,
+    *,
+    activity_id: int | None = None,
+    leg_id: int | None = None,
+) -> ActivityAttachment:
+    if (activity_id is None) == (leg_id is None):
+        raise ValueError("an attachment must belong to exactly one record")
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(413, "attachment must be 10 MB or smaller")
+    filename = Path(attachment.filename or "attachment").name
+    storage_key = f"{uuid4().hex}-{filename}"
+    upload_dir = Path(settings.upload_dir)
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    (upload_dir / storage_key).write_bytes(content)
+    record = ActivityAttachment(
+        activity_id=activity_id, leg_id=leg_id,
+        filename=filename, storage_key=storage_key,
+        content_type=attachment.content_type or "application/octet-stream",
+        size_bytes=len(content),
+    )
+    session.add(record)
+    session.commit()
+    session.refresh(record)
+    return record
 
 
 @router.get("/attachments/{attachment_id}")
-def download_activity_attachment(attachment_id: int):
+def download_attachment(attachment_id: int):
     with get_session() as session:
         record = session.get(ActivityAttachment, attachment_id)
         if record is None:
@@ -728,7 +764,7 @@ def download_activity_attachment(attachment_id: int):
 
 
 @router.delete("/attachments/{attachment_id}")
-def delete_activity_attachment(attachment_id: int) -> dict:
+def delete_attachment(attachment_id: int) -> dict:
     with get_session() as session:
         record = session.get(ActivityAttachment, attachment_id)
         if record is None:

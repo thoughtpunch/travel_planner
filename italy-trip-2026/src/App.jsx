@@ -387,7 +387,9 @@ function Overview({ data }) {
     <section><h2>Travel legs</h2><div className="table-wrap"><table><thead><tr><th>Date</th><th>Route</th><th>Service</th><th>Time</th><th>Status</th></tr></thead>
       <tbody>{data.legs.map(leg => <tr key={leg.id}>
         <td>{fmtDate(leg.date)}</td><td><strong>{leg.origin}</strong><span className="route-arrow">to</span>{leg.destination}</td>
-        <td>{leg.service}<small>{leg.confirmation}</small></td><td>{leg.departure_time}–{leg.arrival_time}</td><td><Status value={leg.booking_status} /></td>
+        <td>{leg.service}<small>{leg.confirmation}</small>{leg.attachments?.length > 0 && <span className="leg-files">
+          {leg.attachments.map(file => <a key={file.id} href={file.download_url}>Ticket · {file.filename.replace(/\.pdf$/i, '')}</a>)}
+        </span>}</td><td>{leg.departure_time}–{leg.arrival_time}</td><td><Status value={leg.booking_status} /></td>
       </tr>)}</tbody></table></div></section>
     <section><h2>Stays</h2><div className="stay-list">{data.stays.map(stay => <article key={stay.id}>
       <div><strong>{stay.name}</strong><span>{stay.address}</span></div>
