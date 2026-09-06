@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api.js'
 import ActivityMap from './ActivityMap.jsx'
 import TripMap from './TripMap.jsx'
+import { BOOKING_TODO_GROUPS, TODO_PRIORITY_LABELS } from './bookingTodos.js'
 
 const VIEWS = [
   ['overview', 'At a glance'],
   ['itinerary', 'Itinerary'],
+  ['todos', 'To book'],
   ['activities', 'Activities'],
   ['costs', 'Costs'],
 ]
@@ -141,6 +143,31 @@ const hasExactTime = value => /^\d{2}:\d{2}$/.test(value || '')
 const isFlexibleTime = value => !value || /^all[ -]?day$/i.test(value.trim())
 const itineraryTime = value => isFlexibleTime(value) ? 'All day / time TBD' : value
 
+const normalizeMatchText = value => String(value || '').toLowerCase().replace(/[’']/g, "'")
+
+const findItineraryEntry = (data, todo) => {
+  if (!todo.itineraryTitle) return null
+  const needle = normalizeMatchText(todo.itineraryTitle)
+  const preferred = data.days.find(candidate => candidate.date === todo.date)
+  const days = preferred ? [preferred, ...data.days.filter(day => day.id !== preferred.id)] : data.days
+  for (const day of days) {
+    const item = day.items.find(candidate => normalizeMatchText(candidate.title).includes(needle))
+    if (item) return { day, item }
+  }
+  return null
+}
+
+const findTodoActivity = (data, todo) => todo.sourceKey
+  ? data.activities.find(activity => activity.source_key === todo.sourceKey)
+  : null
+
+const todoState = (todo, activity, entry) => {
+  if (todo.noBooking) return 'no-ticket'
+  if (['booked', 'done'].includes(activity?.selection_status) || entry?.item.status === 'booked') return 'booked'
+  if (activity?.selection_status === 'cancelled' || entry?.item.status === 'cancelled') return 'cancelled'
+  return 'open'
+}
+
 const ACTIVITY_FILTER_PARAMS = {
   where: 'where', price: 'budget', who: 'who', reach: 'reach', type: 'type', status: 'status',
 }
@@ -269,7 +296,8 @@ export default function App() {
       const saved = await api.patchActivity(id, patch)
       setData(current => ({ ...current, activities: current.activities.map(item => item.id === id ? saved : item) }))
       setNotice('Activity saved')
-    } catch (err) { setError(err.message); await load() }
+      return saved
+    } catch (err) { setError(err.message); await load(); throw err }
   }
 
   const updateCost = async (id, patch) => {
@@ -289,6 +317,11 @@ export default function App() {
 
   const selectedCount = data.activities.filter(a => ['shortlisted', 'selected', 'booked', 'done'].includes(a.selection_status)).length
   const toBookCount = data.days.flatMap(d => d.items).filter(i => i.status === 'tobook').length
+  const bookingTodoCount = BOOKING_TODO_GROUPS.flatMap(group => group.items).filter(todo => {
+    const activity = findTodoActivity(data, todo)
+    const entry = findItineraryEntry(data, todo)
+    return todoState(todo, activity, entry) === 'open'
+  }).length
 
   return <div className="shell">
     <header className="sidebar">
@@ -301,6 +334,7 @@ export default function App() {
         <a key={key} href={viewPath(key)} onClick={event => { event.preventDefault(); navigate(key) }} className={view === key ? 'active' : ''}>{label}
           {key === 'activities' && <b>{selectedCount}</b>}
           {key === 'itinerary' && toBookCount > 0 && <b className="attention">{toBookCount}</b>}
+          {key === 'todos' && bookingTodoCount > 0 && <b className="attention">{bookingTodoCount}</b>}
         </a>)}</nav>
       <div className="stop-index">{data.stops.map(stop =>
         <button key={stop.id} onClick={() => {
@@ -312,6 +346,7 @@ export default function App() {
       <MobileHeader view={view} navigate={navigate} />
       {view === 'overview' && <Overview data={data} />}
       {view === 'itinerary' && <Itinerary data={data} />}
+      {view === 'todos' && <Todos data={data} updateActivity={updateActivity} reload={load} navigate={navigate} />}
       {view === 'activities' && <Activities data={data} updateActivity={updateActivity} reload={load} />}
       {view === 'costs' && <Costs data={data} updateCost={updateCost} setData={setData} reload={load} />}
     </main>
@@ -385,6 +420,13 @@ function Itinerary({ data }) {
     if (filter === 'activities') return day.scheduled.length > 0
     return day.items.some(i => i.kind === filter)
   })
+  const projectedFixedIds = new Set(BOOKING_TODO_GROUPS.flatMap(group => group.items).flatMap(todo => {
+    const activity = findTodoActivity(data, todo)
+    const entry = findItineraryEntry(data, todo)
+    return entry && activity?.scheduled_date && ['selected', 'booked', 'done'].includes(activity.selection_status)
+      ? [entry.item.id]
+      : []
+  }))
   return <div className="page itinerary-page">
     <PageHead title="Itinerary" intro="Booked facts plus selected activities that have a date." />
     <div className="filters" role="group" aria-label="Filter itinerary">{[['all','Everything'],['activities','Scheduled activities'],['tobook','Still to book'],['travel','Travel'],['stay','Stays']].map(([key,label]) =>
@@ -393,10 +435,175 @@ function Itinerary({ data }) {
       <div className="date-rail"><time><b>{fmtDate(day.date, { weekday: 'short' }).split(' ')[0]}</b>{fmtDate(day.date)}</time><i /></div>
       <div className="day-body"><header><h2>{day.city}</h2>{day.note && <p>{day.note}</p>}</header>
         {day.scheduled.map(activity => <div className={`event scheduled${isFlexibleTime(activity.scheduled_time) ? ' flexible-time' : ''}`} key={`a-${activity.id}`}><time>{itineraryTime(activity.scheduled_time)}</time><div><strong>{activity.title}</strong><Status value={activity.selection_status} /><p>{activity.location}{activity.actual_cost != null ? ` · ${fmtMoney(activity.actual_cost, activity.currency)}` : ''} · <a href={calendarUrl(activity)} target="_blank" rel="noreferrer">Google Calendar</a></p></div></div>)}
-        {day.items.filter(item => filter === 'all' ? true : filter === 'tobook' ? item.status === 'tobook' : filter === 'activities' ? false : item.kind === filter).map(item =>
+        {day.items.filter(item => !projectedFixedIds.has(item.id)).filter(item => filter === 'all' ? true : filter === 'tobook' ? item.status === 'tobook' : filter === 'activities' ? false : item.kind === filter).map(item =>
           <div className={`event${isFlexibleTime(item.time) ? ' flexible-time' : ''}`} key={item.id}><time>{itineraryTime(item.time)}</time><div><strong>{item.title}</strong><Status value={item.status} /><p>{item.detail}</p></div></div>)}
       </div>
     </article>)}</div>
+  </div>
+}
+
+function Todos({ data, updateActivity, reload, navigate }) {
+  const [editing, setEditing] = useState(null)
+  const [editingFixed, setEditingFixed] = useState(null)
+  const resolvedGroups = BOOKING_TODO_GROUPS.map(group => ({
+    ...group,
+    stop: data.stops.find(stop => stop.ordinal === group.stopOrdinal),
+    items: group.items.map(todo => {
+      const activity = findTodoActivity(data, todo)
+      const entry = findItineraryEntry(data, todo)
+      const cost = activity?.cost || (todo.costLabel
+        ? data.costs.find(candidate => !candidate.activity_id && candidate.label === todo.costLabel)
+        : null)
+      return { todo, activity, entry, cost, state: todoState(todo, activity, entry) }
+    }),
+  })).filter(group => group.stop)
+  const all = resolvedGroups.flatMap(group => group.items)
+  const open = all.filter(item => item.state === 'open').length
+  const booked = all.filter(item => item.state === 'booked').length
+  const noTicket = all.filter(item => item.state === 'no-ticket').length
+
+  const startEdit = resolved => {
+    if (resolved.activity) {
+      const status = ['option', 'skipped', 'cancelled'].includes(resolved.activity.selection_status)
+        ? 'selected'
+        : resolved.activity.selection_status
+      setEditing({
+        ...resolved,
+        activity: {
+          ...resolved.activity,
+          title: resolved.todo.title,
+          selection_status: status,
+          scheduled_date: resolved.activity.scheduled_date || resolved.todo.date,
+          scheduled_time: resolved.activity.scheduled_time || resolved.todo.time || '',
+          user_url: resolved.activity.user_url || resolved.todo.buyUrl,
+        },
+      })
+    } else if (resolved.entry) {
+      setEditingFixed(resolved)
+    }
+  }
+
+  const saveTodoActivity = async (id, patch) => {
+    const saved = await updateActivity(id, patch)
+    if (editing?.entry) {
+      const fixedStatus = ['booked', 'done'].includes(patch.selection_status)
+        ? 'booked'
+        : patch.selection_status === 'cancelled' ? 'cancelled'
+          : patch.selection_status === 'skipped' ? 'plan' : 'tobook'
+      await api.patchItineraryItem(editing.entry.item.id, {
+        status: fixedStatus,
+        time: patch.scheduled_time || editing.entry.item.time || '',
+      })
+    }
+    return saved
+  }
+
+  return <div className="page todos-page">
+    <PageHead title="Tickets & reservations" intro="Kei’s short booking list: the one to three family anchors worth protecting in each stop. Open the official link, book it, then record the result here." />
+    <section className="todo-dashboard" aria-label="Booking progress">
+      <div><strong>{open}</strong><span>still to arrange</span></div>
+      <div><strong>{booked}</strong><span>recorded as booked</span></div>
+      <div><strong>{noTicket}</strong><span>no advance ticket</span></div>
+      <p><b>After booking:</b> use “Update trip” to save the date, time, final cost, payment and confirmation link. It will update the itinerary and budget.</p>
+    </section>
+    <aside className="todo-alert"><strong>First call: Damanhur</strong><span>Confirm six English-tour places before committing to the Turin rental-car or replacement-train plan.</span><a href="tel:+390124512226">Call +39 0124 512226</a></aside>
+    <div className="todo-groups">{resolvedGroups.map(group => {
+      const groupOpen = group.items.filter(item => item.state === 'open').length
+      return <section className="todo-city" key={group.stop.id} style={{ '--stop-accent': group.stop.accent }}>
+        <header>
+          <div className="todo-city-number">{group.stop.ordinal}</div>
+          <div><h2>{group.stop.name}</h2><p>{group.note}</p></div>
+          <div className="todo-city-dates">{fmtDate(group.stop.date_start)}–{fmtDate(group.stop.date_end)}<small>{groupOpen ? `${groupOpen} to arrange` : 'Nothing urgent'}</small></div>
+        </header>
+        <div className="todo-list">{group.items.map((resolved, index) => {
+          const { todo, activity, entry, state } = resolved
+          const image = activity?.image_url
+          const recordedDate = activity?.scheduled_date || entry?.day.date || todo.date
+          const recordedTime = activity?.scheduled_time || entry?.item.time || todo.time
+          const statusText = state === 'booked' ? 'Booked' : state === 'no-ticket' ? 'No ticket needed' : state === 'cancelled' ? 'Cancelled' : TODO_PRIORITY_LABELS[todo.priority]
+          return <article className={`todo-card todo-${state}`} key={`${group.stopOrdinal}-${todo.sourceKey || todo.itineraryTitle}`}>
+            {image && <img src={image} alt="" loading="lazy" decoding="async" />}
+            <div className="todo-card-body">
+              <div className="todo-card-top"><span>{index + 1}</span><b className={`todo-state todo-state-${state}`}>{statusText}</b><time>{fmtDate(recordedDate)}{recordedTime ? ` · ${recordedTime}` : ' · time TBD'}</time></div>
+              <h3>{todo.title}</h3>
+              <p>{todo.detail}</p>
+              <dl><div><dt>Best for</dt><dd>{todo.fit}</dd></div>{activity && <div><dt>Current trip status</dt><dd>{STATUS_LABELS[activity.selection_status] || activity.selection_status}</dd></div>}</dl>
+              <div className="todo-actions">
+                <a className="todo-buy" href={todo.buyUrl} target="_blank" rel="noreferrer">{todo.action}</a>
+                {todo.phone && <a className="todo-phone" href={`tel:${todo.phone.replace(/\s/g, '')}`}>{todo.phone}</a>}
+                {(activity || entry) && <button type="button" className="secondary" onClick={() => startEdit(resolved)}>{state === 'booked' ? 'Edit booking' : 'Update trip'}</button>}
+                <button type="button" className="todo-see-options" onClick={() => {
+                  sessionStorage.setItem('activityStop', String(group.stop.ordinal)); navigate('activities')
+                }}>See all {group.stop.name} options</button>
+              </div>
+            </div>
+          </article>
+        })}</div>
+      </section>
+    })}</div>
+    {editing && <ActivityModal key={editing.activity.id} item={editing.activity} stop={data.stops.find(stop => stop.ordinal === editing.activity.stop_ordinal)} update={saveTodoActivity} reload={reload} close={() => setEditing(null)} onSaved={() => setEditing(null)} queueLabel="Booking and itinerary" />}
+    {editingFixed && <ItineraryTodoModal resolved={editingFixed} data={data} reload={reload} close={() => setEditingFixed(null)} />}
+  </div>
+}
+
+function ItineraryTodoModal({ resolved, data, reload, close }) {
+  const { todo, entry, cost } = resolved
+  const availableDays = data.days.filter(day => day.stop_ordinal === entry.day.stop_ordinal)
+  const [form, setForm] = useState({
+    day_id: entry.day.id, time: entry.item.time || todo.time || '',
+    status: entry.item.status || (todo.noBooking ? 'free' : 'tobook'),
+    detail: entry.item.detail || todo.detail,
+    amount: cost?.amount ?? '', payment_status: cost?.payment_status || 'unknown',
+    paid_amount: cost?.paid_amount ?? '', note: cost?.note || '', url: cost?.url || todo.buyUrl || '',
+  })
+  const [saving, setSaving] = useState(false)
+  const [modalError, setModalError] = useState('')
+  useEffect(() => {
+    const key = event => event.key === 'Escape' && close()
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key)
+  }, [close])
+  const submit = async event => {
+    event.preventDefault(); setSaving(true); setModalError('')
+    try {
+      await api.patchItineraryItem(entry.item.id, {
+        day_id: Number(form.day_id), time: form.time || '', status: form.status,
+        detail: form.detail,
+      })
+      if (todo.costLabel && (form.amount !== '' || form.paid_amount !== '')) {
+        const payload = {
+          label: todo.costLabel, category: 'Activities', currency: 'EUR',
+          amount: form.amount === '' ? null : Number(form.amount),
+          booking_status: form.status === 'booked' ? 'booked' : 'estimate',
+          payment_status: form.payment_status,
+          paid_amount: form.paid_amount === '' ? 0 : Number(form.paid_amount),
+          note: form.note, url: form.url,
+        }
+        if (cost) await api.patchCost(cost.id, payload)
+        else await api.createCost(payload)
+      }
+      await reload(); close()
+    } catch (err) { setModalError(err.message); setSaving(false) }
+  }
+  return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && close()}>
+    <form className="activity-modal" onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="itinerary-todo-title">
+      <header><div><span>Itinerary booking</span><h2 id="itinerary-todo-title">{todo.title}</h2><p>Save the final booking details to the shared trip.</p></div><button type="button" onClick={close} aria-label="Close">×</button></header>
+      <div className="modal-grid">
+        <label>Date<select value={form.day_id} onChange={event => setForm({ ...form, day_id: event.target.value })}>{availableDays.map(day => <option key={day.id} value={day.id}>{fmtDate(day.date, { weekday: 'short' })}</option>)}</select></label>
+        <label>Start time <small>Optional</small><input type="time" value={form.time} onChange={event => setForm({ ...form, time: event.target.value })} /></label>
+        <label>Status<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option value="tobook">To book</option><option value="plan">Planned</option><option value="booked">Booked</option><option value="free">No ticket needed</option><option value="cancelled">Cancelled</option></select></label>
+        <span />
+        <label className="wide">Confirmation and trip notes<textarea value={form.detail} onChange={event => setForm({ ...form, detail: event.target.value })} /></label>
+        {todo.costLabel && <><div className="modal-divider wide"><strong>Budget</strong><span>Use the final rental total after Kei books.</span></div>
+          <label>Final cost (EUR)<input type="number" min="0" step=".01" value={form.amount} onChange={event => setForm({ ...form, amount: event.target.value })} /></label>
+          <label>Amount paid (EUR)<input type="number" min="0" step=".01" value={form.paid_amount} onChange={event => setForm({ ...form, paid_amount: event.target.value })} /></label>
+          <label>Payment<select value={form.payment_status} onChange={event => setForm({ ...form, payment_status: event.target.value })}><option value="unknown">Unknown</option><option value="pending">Pending</option><option value="partial">Part paid</option><option value="paid">Paid</option><option value="refunded">Refunded</option></select></label>
+          <span />
+          <label className="wide">Booking link<input type="url" value={form.url} onChange={event => setForm({ ...form, url: event.target.value })} /></label>
+          <label className="wide">Budget note<textarea value={form.note} onChange={event => setForm({ ...form, note: event.target.value })} /></label></>}
+      </div>
+      {modalError && <p className="modal-error">{modalError}</p>}
+      <footer><span /><span /><button type="button" className="secondary" onClick={close}>Close</button><button className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save to trip'}</button></footer>
+    </form>
   </div>
 }
 

@@ -1,0 +1,221 @@
+// A deliberately small family booking list. The live activity/itinerary rows
+// remain authoritative for dates, status, costs and confirmations; this file
+// only says which records Kei should act on and where the official booking
+// path starts.
+export const BOOKING_TODO_GROUPS = [
+  {
+    stopOrdinal: 1,
+    note: 'One full Milan day: machines in the morning, easy food, cathedral roof later.',
+    items: [
+      {
+        sourceKey: '1-leonardo-science-museum-the-toti-submarine',
+        title: 'Leonardo Science Museum + Toti submarine',
+        date: '2026-09-12', time: '10:00', priority: 'now', action: 'Buy museum + Toti tickets',
+        buyUrl: 'https://www.museoscienza.org/en/visit',
+        detail: 'The submarine is the part to protect. Museum admission alone does not reserve the guided Toti visit.',
+        fit: 'Everyone; strongest Milan pick for Grey and Keir.',
+      },
+      {
+        sourceKey: '1-duomo-rooftop-terraces',
+        title: 'Duomo rooftop terraces',
+        date: '2026-09-12', time: '16:00', priority: 'now', action: 'Buy timed rooftop tickets',
+        buyUrl: 'https://www.duomomilano.it/en/',
+        detail: 'Choose lift access if available. The 16:00 slot leaves breathing room after the museum and lunch.',
+        fit: 'Everyone; landmark without adding another museum.',
+      },
+      {
+        sourceKey: '1-panzerotti-at-luini',
+        title: 'Panzerotti at Luini',
+        date: '2026-09-12', time: '13:30', priority: 'walkup', action: 'No booking needed',
+        buyUrl: 'https://www.luini.it/',
+        detail: 'Walk up after the museum. Share a few panzerotti rather than turning lunch into another scheduled event.',
+        fit: 'Easy food stop for all six.', noBooking: true,
+      },
+    ],
+  },
+  {
+    stopOrdinal: 2,
+    note: 'The Mole is the city day. Damanhur is the one deliberate exception to the stay-nearby rule.',
+    items: [
+      {
+        sourceKey: '2-mole-antonelliana-glass-lift-cinema-museum',
+        title: 'Mole Antonelliana + panoramic lift',
+        date: '2026-09-14', time: '10:00', priority: 'now', action: 'Buy museum + lift tickets',
+        buyUrl: 'https://cinema.museitorino.it/ticket/',
+        detail: 'Buy the combined ticket. The lift has limited timed capacity and is the kid-appeal part of the visit.',
+        fit: 'Everyone; especially the boys and film fans.',
+      },
+      {
+        sourceKey: '2-damanhur-temples-of-humankind',
+        title: 'Damanhur — Temples of Humankind',
+        date: '2026-09-15', time: '09:00', priority: 'call', action: 'Call and confirm six places',
+        buyUrl: 'https://damanhur.travel/tour/classicvisit-visit-english/',
+        phone: '+39 0124 512226',
+        detail: 'Do not arrange the rental car or replacement train around this until six English Classic Visit places are confirmed.',
+        fit: 'All four boys clear the age-9 minimum.',
+      },
+    ],
+  },
+  {
+    stopOrdinal: 3,
+    note: 'One active coast day, one submarine day, and one unstructured Cinque Terre day.',
+    items: [
+      {
+        itineraryTitle: 'Cinque Terre by train',
+        title: 'Cinque Terre by regional train',
+        date: '2026-09-16', time: '', priority: 'walkup', action: 'Buy regional tickets locally',
+        buyUrl: 'https://www.trenitalia.com/en.html',
+        detail: 'No tour is required. Pick two or three villages and leave the rest alone.',
+        fit: 'Everyone; pace it around swimming, food and tired legs.', noBooking: true,
+      },
+      {
+        sourceKey: '3-genoa-walk-through-a-real-submarine',
+        title: 'Galata Sea Museum + real submarine',
+        date: '2026-09-17', time: '10:30', priority: 'soon', action: 'Buy museum + submarine tickets',
+        buyUrl: 'https://en.galatamuseodelmare.it/visite/',
+        detail: 'Allow about two hours for the museum and another twenty minutes aboard the Nazario Sauro submarine.',
+        fit: 'Everyone; strongest Genoa choice for kids and teens.',
+      },
+      {
+        sourceKey: '3-cinque-terre-sea-kayak-caves-cliffs',
+        title: 'Cinque Terre guided sea kayak',
+        date: '2026-09-18', time: '10:00', priority: 'now', action: 'Reserve the 10:00 kayak tour',
+        buyUrl: 'https://outdoorportofino.com/en/esperienza/cinque-terre-kayak-tour/',
+        detail: 'Outdoor Portofino departs from Monterosso, takes about three hours, accepts beginners and has a minimum age of eight. Confirm all six can paddle and add the final meeting instructions.',
+        fit: 'Rhys birthday anchor; all four boys meet the stated age minimum.',
+      },
+    ],
+  },
+  {
+    stopOrdinal: 4,
+    note: 'These are the three Florence anchors. Bologna is not part of this booking list.',
+    items: [
+      {
+        sourceKey: '4-one-big-hitter-uffizi-or-accademia',
+        itineraryTitle: 'Uffizi',
+        title: 'Uffizi Gallery',
+        date: '2026-09-20', time: '09:00', priority: 'now', action: 'Buy 09:00 timed tickets',
+        buyUrl: 'https://tickets.uffizi.it/',
+        detail: 'Buy Uffizi-only admission. Use the children’s free-ticket options where eligible, but reserve every person.',
+        fit: 'Best for the adults and older boys; keep the route short for Grey and Keir.',
+      },
+      {
+        sourceKey: '4-pizza-gelato-from-scratch-florencetown',
+        itineraryTitle: 'Pizza + gelato from scratch',
+        title: 'Pizza + gelato from scratch',
+        date: '2026-09-22', time: '', priority: 'now', action: 'Choose and book a family class',
+        buyUrl: 'https://florencetown.com/en/florence-tuscany/pizza-gelato-making-class-florence',
+        detail: 'Choose the real available session first; then enter its exact start time, final price and confirmation in the trip.',
+        fit: 'The most reliably fun Florence activity for all four boys.',
+      },
+      {
+        sourceKey: '4-the-vasari-corridor',
+        itineraryTitle: 'Vasari Corridor',
+        title: 'Vasari Corridor — Friday evening',
+        date: '2026-09-25', time: '19:00', priority: 'now', action: 'Buy the 19:00 special-opening tickets',
+        buyUrl: 'https://www.uffizi.it/en/events/vasari-corridor-friday-evening-opening',
+        detail: 'This is the Corridor-only evening opening, not another Uffizi visit. Florence has seven travelers; the site limits each transaction to five tickets, so use 5 + 2 and enter names exactly.',
+        fit: 'A short, unusual architecture walk rather than a second gallery day.',
+      },
+    ],
+  },
+  {
+    stopOrdinal: 5,
+    note: 'Three different kinds of Rome: the Vatican, something physical for the boys, and ancient Rome.',
+    items: [
+      {
+        sourceKey: '5-vatican-museums-sistine-chapel-st-peter-s',
+        title: 'Vatican Museums + Sistine Chapel',
+        date: '2026-09-27', time: '09:00', priority: 'free', action: 'No standard ticket — arrive before 08:00',
+        buyUrl: 'https://www.museivaticani.va/content/museivaticani/en/organizza-visita/consigli-utili.html',
+        detail: 'September 27 is the free final Sunday: doors open at 09:00, final entry is 12:30 and crowds will be heavy. Only reserve if you deliberately choose a paid guided tour.',
+        fit: 'Everyone, using a short highlights route.', noBooking: true,
+      },
+      {
+        sourceKey: '5-gladiator-school-scuola-gladiatori',
+        title: 'Gladiator School',
+        date: '2026-09-28', time: '', priority: 'now', action: 'Request a family session',
+        buyUrl: 'https://www.gruppostoricoromano.it/?lang=en',
+        detail: 'Ask for the exact time, six-person price and meeting instructions before marking it booked.',
+        fit: 'The Rome pick built specifically around all four boys.',
+      },
+      {
+        sourceKey: '5-colosseum-underground',
+        itineraryTitle: 'Colosseum + Forum + Palatine',
+        title: 'Colosseum + Forum + Palatine',
+        date: '2026-09-29', time: '09:00', priority: 'now', action: 'Buy official timed tickets',
+        buyUrl: 'https://ticketing.colosseo.it/en/',
+        detail: 'Buy the standard timed visit unless an official underground slot is available at a sensible price. Do not use a reseller bundle by default.',
+        fit: 'Everyone; do the Colosseum first and treat Forum/Palatine as energy allows.',
+      },
+    ],
+  },
+  {
+    stopOrdinal: 6,
+    note: 'One free gallery morning, one hands-on craft day and one behind-the-scenes palace tour.',
+    items: [
+      {
+        itineraryTitle: 'Gallerie dell’Accademia',
+        title: 'Gallerie dell’Accademia',
+        date: '2026-10-04', time: '09:00', priority: 'free', action: 'Free Sunday — queue at the museum',
+        buyUrl: 'https://www.gallerieaccademia.it/en/visit/opening-hours-and-tickets/',
+        detail: 'No reservation is offered on the free first Sunday. Arrive for opening and keep the visit selective.',
+        fit: 'Best for adults and older boys; optional for anyone who needs a slow morning.', noBooking: true,
+      },
+      {
+        sourceKey: '6-murano-watch-glassblowing-make-a-bead',
+        itineraryTitle: 'Murano — watch glassblowing',
+        title: 'Murano glass demonstration + bead workshop',
+        date: '2026-10-06', time: '10:30', priority: 'contact', action: 'Ask the studio about a private family class',
+        buyUrl: 'https://www.andreapenzo.it/classes',
+        detail: 'Ask Andrea Penzo for six places and explicitly confirm that Keir can work at the torch at age nine. Do not pay until the age rule and total price are in writing.',
+        fit: 'Hands-on rather than another museum; age confirmation is essential.',
+      },
+      {
+        sourceKey: '6-doge-s-palace-secret-itineraries',
+        itineraryTitle: 'St Mark’s Square ticket',
+        title: 'Doge’s Palace — Secret Itineraries',
+        date: '2026-10-07', time: '11:30', priority: 'now', action: 'Buy the 11:30 English tour',
+        buyUrl: 'https://palazzoducale.visitmuve.it/en/layout-and-collections/special-itineraries/',
+        detail: 'The limited tour includes ordinary Doge’s Palace and Correr admission. It uses narrow stairs and prison spaces; children under six are excluded, so all four boys qualify.',
+        fit: 'Much better family hook than an unguided palace trudge.',
+      },
+    ],
+  },
+  {
+    stopOrdinal: 7,
+    note: 'Weather decides the mountain order. Reserve scarce equipment; do not prepay every lift blindly.',
+    items: [
+      {
+        itineraryTitle: 'Keir’s bike day',
+        costLabel: 'Keir’s bike day — Ortisei railway trail',
+        title: 'Keir’s bike day — Ortisei railway trail',
+        date: '2026-10-11', time: '10:00', priority: 'now', action: 'Reserve six suitable bikes',
+        buyUrl: 'https://www.sportgardena.com/en/',
+        detail: 'Sport Gardena lists bike rental through November 15. Ask for correct sizes for every rider, helmets, conventional versus electric bikes and the cancellation rule.',
+        fit: 'Keir’s anchor; the old railway grade keeps it family-scaled.',
+      },
+      {
+        sourceKey: '7-seceda-the-knife-edge-ridge',
+        title: 'Seceda ridge',
+        date: '2026-10-12', time: '08:30', priority: 'weather', action: 'Check weather, then buy lift tickets',
+        buyUrl: 'https://www.seceda.it/en/summer',
+        detail: 'Keep this weather-flexible. Buy only when the forecast is useful; be heading down in time for Grey’s 18:30 birthday dinner.',
+        fit: 'Grey’s birthday mountain anchor for everyone.',
+      },
+      {
+        sourceKey: '7-earth-pyramids-of-ritten',
+        title: 'Earth Pyramids of Ritten',
+        date: '2026-10-13', time: '10:00', priority: 'free', action: 'No attraction ticket needed',
+        buyUrl: 'https://www.ritten.com/en/1201-earth-pyramids',
+        detail: 'Drive to the short Lengmoos viewpoint route. This is a walk, not an all-day plateau circuit.',
+        fit: 'A low-pressure outdoor oddity for everyone.', noBooking: true,
+      },
+    ],
+  },
+]
+
+export const TODO_PRIORITY_LABELS = {
+  now: 'Book now', call: 'Call now', contact: 'Contact now', soon: 'Book soon',
+  weather: 'Wait for weather', walkup: 'Buy there', free: 'No ticket',
+}
