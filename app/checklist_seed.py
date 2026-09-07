@@ -65,19 +65,24 @@ CHECKLIST: list[tuple[str, str, str, str, str, str | None, str, str]] = [
      "Dan", "2026-09-08", HIGH, ""),
 
     ("doc-fare-class", "Paperwork & entry",
-     "Check the baggage allowance on BOTH tickets before you pack",
-     "Icelandair Economy Light includes a personal item only — NO overhead cabin bag — and "
-     "Avianca's cheapest buckets are the same. A hiking backpack is not a personal item. "
-     "If AMBVO4 or AABDA8 is a Light fare that's a gate charge for six people on four "
-     "flights, and pre-buying is far cheaper. Check the fare class first, then measure.",
-     "Dan", "2026-09-07", CRITICAL, ""),
+     "Baggage allowance on both tickets — CONFIRMED",
+     "Confirmed: both AMBVO4 (Icelandair) and AABDA8 (Avianca) include a 10 kg cabin bag "
+     "PLUS a personal item, per person. No Light-fare trap, nothing to pre-buy, no gate "
+     "charges to pre-empt. Two things this changes: (1) 10 kg is now the binding constraint "
+     "instead of the fare class, and Icelandair does weigh at the gate; (2) every person "
+     "gets a second small bag, so the personal item can be their daypack rather than "
+     "something extra to carry.",
+     "Dan", "2026-09-07", NORMAL, ""),
 
     ("doc-bag-dimensions", "Paperwork & entry",
-     "Measure every backpack fully packed, not empty",
-     "Avianca allows 55x35x25 cm; Icelandair is 55x40x20. Your safe intersection is "
-     "55 x 35 x 20 cm and 10 kg. Hiking packs fail on depth, frame height and bulging lid "
-     "pockets — and they only bulge once loaded. Measure with straps and hipbelt on, the "
-     "way it'll sit in the sizer.",
+     "Measure and WEIGH every backpack fully packed",
+     "With the fare confirmed, 10 kg per person is the real limit — and Icelandair weighs. A "
+     "hiking pack holding five days of clothes plus the Dolomites cold layer gets close, so "
+     "weigh it on a bathroom scale before you go, not at the counter. Size still matters: "
+     "Avianca allows 55x35x25 cm, Icelandair 55x40x20, so your safe intersection is "
+     "55 x 35 x 20 cm. Hiking packs fail on depth, frame height and bulging lid pockets, and "
+     "they only bulge once loaded. Measure with straps and hipbelt on, the way it'll sit in "
+     "the sizer.",
      "Everyone", "2026-09-08", HIGH, ""),
 
     ("doc-offline-pack", "Paperwork & entry",
@@ -283,9 +288,12 @@ CHECKLIST: list[tuple[str, str, str, str, str, str | None, str, str]] = [
 
     # ------------------------------------------------------------------
     ("shared-daypack", "Packing — shared",
-     "Two ultralight daypacks or totes",
-     "Your backpack IS the luggage — it stays at the apartment. You still need something to "
-     "carry water, layers and groceries on a Cinque Terre day or a Bologna day trip.",
+     "Use the personal-item allowance as each person's daypack",
+     "Both tickets allow a personal item on top of the 10 kg pack, so this is free capacity "
+     "you already have — six small bags, not two shared ones. Pack an ultralight daypack or "
+     "tote as each person's personal item: it carries the in-flight kit on travel days, then "
+     "becomes the bag for a Cinque Terre day or a Bologna day trip once the big pack is "
+     "living at the apartment.",
      "Dan", "2026-09-08", HIGH, ""),
 
     ("shared-laundry", "Packing — shared",
