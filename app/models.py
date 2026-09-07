@@ -343,3 +343,32 @@ class TripCost(Base):
     url: Mapped[str] = mapped_column(default="")
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class ChecklistItem(Base):
+    """Departure/packing/house checklist — the "leaving for two months" list.
+
+    Distinct from `trip_cost` and `activity_option`, which track things that are
+    *booked and paid for*. These are unpriced chores: paperwork, packing, the
+    animals, the housesitters and the construction. Seeded rows carry a stable
+    `source_key` so redeploys never duplicate or resurrect them; rows Dan adds
+    in the app have `source_key = ""` and are pure user data.
+    """
+
+    __tablename__ = "checklist_item"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_key: Mapped[str] = mapped_column(default="", index=True)
+    category: Mapped[str] = mapped_column(index=True)
+    title: Mapped[str]
+    detail: Mapped[str] = mapped_column(Text, default="")
+    owner: Mapped[str] = mapped_column(default="")
+    due_date: Mapped[str | None] = mapped_column(default=None)
+    priority: Mapped[str] = mapped_column(default="normal")
+    url: Mapped[str] = mapped_column(default="")
+    ordinal: Mapped[int] = mapped_column(default=0)
+    is_done: Mapped[bool] = mapped_column(Boolean, default=False)
+    done_at: Mapped[datetime | None] = mapped_column(default=None)
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow)

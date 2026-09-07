@@ -17,6 +17,7 @@ from ..db import get_session
 from ..models import (
     ActivityAttachment,
     ActivityOption,
+    ChecklistItem,
     TripCost,
     WikiDay,
     WikiItineraryItem,
@@ -32,6 +33,7 @@ router = APIRouter(prefix="/api/wiki", tags=["Italy trip wiki"])
 ActivityStatus = Literal["option", "shortlisted", "selected", "booked", "done", "cancelled", "skipped"]
 PaymentStatus = Literal["paid", "partial", "pending", "unknown", "partial_refund", "refunded"]
 BookingStatus = Literal["booked", "estimate", "cancelled"]
+ChecklistPriority = Literal["critical", "high", "normal"]
 
 
 class ActivityPatch(BaseModel):
@@ -392,6 +394,11 @@ def get_wiki() -> dict:
             select(TripCost).where(TripCost.is_archived.is_(False)).order_by(TripCost.category, TripCost.id)
         ).all()
         costs_by_activity = {cost.activity_id: cost for cost in costs if cost.activity_id is not None}
+        checklist = session.scalars(
+            select(ChecklistItem)
+            .where(ChecklistItem.is_archived.is_(False))
+            .order_by(ChecklistItem.ordinal, ChecklistItem.id)
+        ).all()
 
         return {
             "trip": setting.value if setting else {},
@@ -438,6 +445,7 @@ def get_wiki() -> dict:
                 for item in activities
             ],
             "costs": [_cost_dict(item) for item in costs],
+            "checklist": [_checklist_dict(item) for item in checklist],
         }
 
 
@@ -866,3 +874,124 @@ def patch_settings(patch: SettingsPatch) -> dict:
         setting.updated_at = datetime.now(UTC)
         session.commit()
         return setting.value
+
+
+# --------------------------------------------------------------------------
+# Departure / packing / house checklist
+# --------------------------------------------------------------------------
+
+CHECKLIST_CATEGORY_ORDER = [
+    "Paperwork & entry",
+    "Money & cards",
+    "Health & medication",
+    "Tech & connectivity",
+    "Packing — each person",
+    "Packing — shared",
+    "The animals",
+    "Housesitters",
+    "Construction",
+    "The house",
+    "Work",
+    "Departure day",
+]
+
+
+class ChecklistCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=240)
+    category: str = Field(default="Departure day", min_length=1, max_length=80)
+    detail: str = ""
+    owner: str = ""
+    due_date: str | None = None
+    priority: ChecklistPriority = "normal"
+    url: str = ""
+
+
+class ChecklistPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=240)
+    category: str | None = Field(default=None, min_length=1, max_length=80)
+    detail: str | None = None
+    owner: str | None = None
+    due_date: str | None = None
+    priority: ChecklistPriority | None = None
+    url: str | None = None
+    is_done: bool | None = None
+
+
+def _checklist_dict(item: ChecklistItem) -> dict:
+    return {
+        "id": item.id,
+        "source_key": item.source_key,
+        "category": item.category,
+        "title": item.title,
+        "detail": item.detail,
+        "owner": item.owner,
+        "due_date": item.due_date,
+        "priority": item.priority,
+        "url": item.url,
+        "ordinal": item.ordinal,
+        "is_done": item.is_done,
+        "done_at": item.done_at.isoformat() if item.done_at else None,
+        "is_seed": bool(item.source_key),
+    }
+
+
+@router.post("/checklist", status_code=201)
+def create_checklist_item(payload: ChecklistCreate) -> dict:
+    """Add a task. User-created rows have no source_key, so seeding never touches them."""
+    with get_session() as session:
+        highest = session.scalar(
+            select(func.max(ChecklistItem.ordinal)).where(ChecklistItem.category == payload.category)
+        )
+        item = ChecklistItem(
+            source_key="",
+            category=payload.category,
+            title=payload.title,
+            detail=payload.detail,
+            owner=payload.owner,
+            due_date=payload.due_date or None,
+            priority=payload.priority,
+            url=payload.url,
+            ordinal=(highest or 0) + 1,
+        )
+        session.add(item)
+        session.commit()
+        session.refresh(item)
+        return _checklist_dict(item)
+
+
+@router.patch("/checklist/{item_id}")
+def patch_checklist_item(item_id: int, patch: ChecklistPatch) -> dict:
+    """Edit a task or check it off. `is_done` stamps done_at so progress is auditable."""
+    with get_session() as session:
+        item = session.get(ChecklistItem, item_id)
+        if item is None or item.is_archived:
+            raise HTTPException(404, "checklist item not found")
+        fields = patch.model_fields_set
+        for field in ("title", "category", "priority"):
+            if field in fields and getattr(patch, field) is not None:
+                setattr(item, field, getattr(patch, field))
+        for field in ("detail", "owner", "url"):
+            if field in fields:
+                setattr(item, field, getattr(patch, field) or "")
+        if "due_date" in fields:
+            item.due_date = patch.due_date or None
+        if "is_done" in fields and patch.is_done is not None:
+            item.is_done = patch.is_done
+            item.done_at = datetime.now(UTC) if patch.is_done else None
+        item.updated_at = datetime.now(UTC)
+        session.commit()
+        session.refresh(item)
+        return _checklist_dict(item)
+
+
+@router.delete("/checklist/{item_id}")
+def delete_checklist_item(item_id: int) -> dict:
+    """Archive rather than hard-delete, so a seeded row is not resurrected on next boot."""
+    with get_session() as session:
+        item = session.get(ChecklistItem, item_id)
+        if item is None or item.is_archived:
+            raise HTTPException(404, "checklist item not found")
+        item.is_archived = True
+        item.updated_at = datetime.now(UTC)
+        session.commit()
+        return {"id": item_id, "archived": True}

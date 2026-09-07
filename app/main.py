@@ -14,6 +14,7 @@ from sqlalchemy import inspect
 from starlette.requests import Request
 
 from .api import wiki as wiki_api
+from .checklist_seed import seed_checklist
 from .config import settings
 from .db import engine
 from .wiki_seed import seed_wiki
@@ -34,6 +35,7 @@ def _assert_migrations_applied() -> None:
 async def lifespan(app: FastAPI):
     _assert_migrations_applied()
     seed_wiki()
+    seed_checklist()
     yield
 
 

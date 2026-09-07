@@ -56,4 +56,11 @@ export const api = {
     method: 'PATCH', body: JSON.stringify(patch),
   }),
   deleteItineraryItem: id => request(`/api/wiki/itinerary-items/${id}`, { method: 'DELETE' }),
+  createChecklistItem: payload => request('/api/wiki/checklist', {
+    method: 'POST', body: JSON.stringify(payload),
+  }),
+  patchChecklistItem: (id, patch) => request(`/api/wiki/checklist/${id}`, {
+    method: 'PATCH', body: JSON.stringify(patch),
+  }),
+  deleteChecklistItem: id => request(`/api/wiki/checklist/${id}`, { method: 'DELETE' }),
 }

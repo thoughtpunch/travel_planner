@@ -7,10 +7,30 @@ import { BOOKING_TODO_GROUPS, TODO_PRIORITY_LABELS } from './bookingTodos.js'
 const VIEWS = [
   ['overview', 'At a glance'],
   ['itinerary', 'Itinerary'],
-  ['todos', 'To book'],
+  ['todos', 'Checklist'],
+  ['to-book', 'To book'],
   ['activities', 'Activities'],
   ['costs', 'Costs'],
 ]
+
+// Order mirrors CHECKLIST_CATEGORY_ORDER in app/api/wiki.py. Categories the API
+// returns outside this list still render, appended in payload order.
+const CHECKLIST_CATEGORIES = [
+  ['Paperwork & entry', 'Passports, permits and the things that stop you boarding.'],
+  ['Money & cards', 'Charges that land mid-trip, and the cards behind them.'],
+  ['Health & medication', 'Seventy days of supply, and what happens if someone gets hurt.'],
+  ['Tech & connectivity', 'Six phones, eight wifi networks and a workday on the line.'],
+  ['Packing \u2014 each person', 'One hiking backpack, 30C to below freezing.'],
+  ['Packing \u2014 shared', 'The family kit that only needs to exist once.'],
+  ['The animals', 'Two dogs, two cats, ten weeks, someone else holding the lead.'],
+  ['Housesitters', 'What they need in writing before you disappear for a season.'],
+  ['Construction', 'An active build with nobody on site who can say yes.'],
+  ['The house', 'Rainy season, autopays and the slow leaks of a long absence.'],
+  ['Work', 'Evening calls from someone else\u2019s kitchen.'],
+  ['Departure day', 'The moving parts of Sep 9 \u2014 and the ones waiting at the far end.'],
+]
+
+const CHECKLIST_PRIORITIES = { critical: 'Critical', high: 'High', normal: 'Normal' }
 
 const viewPath = key => key === 'overview' ? '/' : `/${key}`
 const viewFromLocation = () => {
@@ -317,6 +337,7 @@ export default function App() {
 
   const selectedCount = data.activities.filter(a => ['shortlisted', 'selected', 'booked', 'done'].includes(a.selection_status)).length
   const toBookCount = data.days.flatMap(d => d.items).filter(i => i.status === 'tobook').length
+  const checklistOpenCount = (data.checklist || []).filter(item => !item.is_done).length
   const bookingTodoCount = BOOKING_TODO_GROUPS.flatMap(group => group.items).filter(todo => {
     const activity = findTodoActivity(data, todo)
     const entry = findItineraryEntry(data, todo)
@@ -334,7 +355,8 @@ export default function App() {
         <a key={key} href={viewPath(key)} onClick={event => { event.preventDefault(); navigate(key) }} className={view === key ? 'active' : ''}>{label}
           {key === 'activities' && <b>{selectedCount}</b>}
           {key === 'itinerary' && toBookCount > 0 && <b className="attention">{toBookCount}</b>}
-          {key === 'todos' && bookingTodoCount > 0 && <b className="attention">{bookingTodoCount}</b>}
+          {key === 'todos' && checklistOpenCount > 0 && <b className="attention">{checklistOpenCount}</b>}
+          {key === 'to-book' && bookingTodoCount > 0 && <b className="attention">{bookingTodoCount}</b>}
         </a>)}</nav>
       <div className="stop-index">{data.stops.map(stop =>
         <button key={stop.id} onClick={() => {
@@ -346,7 +368,8 @@ export default function App() {
       <MobileHeader view={view} navigate={navigate} />
       {view === 'overview' && <Overview data={data} />}
       {view === 'itinerary' && <Itinerary data={data} />}
-      {view === 'todos' && <Todos data={data} updateActivity={updateActivity} reload={load} navigate={navigate} />}
+      {view === 'todos' && <Checklist data={data} setData={setData} reload={load} />}
+      {view === 'to-book' && <Todos data={data} updateActivity={updateActivity} reload={load} navigate={navigate} />}
       {view === 'activities' && <Activities data={data} updateActivity={updateActivity} reload={load} />}
       {view === 'costs' && <Costs data={data} updateCost={updateCost} setData={setData} reload={load} />}
     </main>
@@ -1077,4 +1100,194 @@ function Status({ value }) { return <span className={`status s-${value}`}>{STATU
 
 function FatalError({ error, retry }) {
   return <main className="fatal"><h1>The trip database did not load</h1><p>{error}</p><button className="primary" onClick={retry}>Try again</button></main>
+}
+
+// --------------------------------------------------------------------------
+// Checklist — the "leaving Costa Rica for two months" list. Full CRUD against
+// checklist_item. Seeded rows and rows Dan adds here behave identically; the
+// only difference is that deleting a seeded row archives it so the next deploy
+// does not resurrect it.
+// --------------------------------------------------------------------------
+
+const CHECKLIST_BLANK = {
+  title: '', category: 'Departure day', detail: '', owner: '', due_date: '', priority: 'normal', url: '',
+}
+
+const todayISO = () => new Date().toISOString().slice(0, 10)
+
+function Checklist({ data, setData, reload }) {
+  const items = data.checklist || []
+  const [filter, setFilter] = useState('open')
+  const [owner, setOwner] = useState('all')
+  const [query, setQuery] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState(CHECKLIST_BLANK)
+  const [editingId, setEditingId] = useState(null)
+  const [editDraft, setEditDraft] = useState(CHECKLIST_BLANK)
+  const [busy, setBusy] = useState(false)
+  const [listError, setListError] = useState('')
+
+  const owners = useMemo(
+    () => [...new Set(items.map(item => item.owner).filter(Boolean))].sort(),
+    [items],
+  )
+
+  const write = async (fn, optimistic) => {
+    if (optimistic) setData(current => ({ ...current, checklist: optimistic(current.checklist || []) }))
+    setListError('')
+    try { await fn() } catch (err) { setListError(err.message) } finally { await reload() }
+  }
+
+  const toggle = item => write(
+    () => api.patchChecklistItem(item.id, { is_done: !item.is_done }),
+    list => list.map(row => row.id === item.id ? { ...row, is_done: !row.is_done } : row),
+  )
+
+  const remove = item => {
+    if (!confirm(`Delete “${item.title}”?`)) return
+    return write(
+      () => api.deleteChecklistItem(item.id),
+      list => list.filter(row => row.id !== item.id),
+    )
+  }
+
+  const submitNew = async event => {
+    event.preventDefault()
+    if (!draft.title.trim()) return
+    setBusy(true)
+    await write(() => api.createChecklistItem({ ...draft, title: draft.title.trim() }))
+    setBusy(false); setDraft(CHECKLIST_BLANK); setAdding(false)
+  }
+
+  const submitEdit = async event => {
+    event.preventDefault()
+    if (!editDraft.title.trim()) return
+    setBusy(true)
+    await write(() => api.patchChecklistItem(editingId, { ...editDraft, title: editDraft.title.trim() }))
+    setBusy(false); setEditingId(null)
+  }
+
+  const startEdit = item => {
+    setEditingId(item.id)
+    setEditDraft({
+      title: item.title, category: item.category, detail: item.detail || '',
+      owner: item.owner || '', due_date: item.due_date || '', priority: item.priority, url: item.url || '',
+    })
+  }
+
+  const needle = query.trim().toLowerCase()
+  const visible = items.filter(item => {
+    if (filter === 'open' && item.is_done) return false
+    if (filter === 'done' && !item.is_done) return false
+    if (filter === 'critical' && (item.priority !== 'critical' || item.is_done)) return false
+    if (owner !== 'all' && item.owner !== owner) return false
+    if (needle && !`${item.title} ${item.detail} ${item.category}`.toLowerCase().includes(needle)) return false
+    return true
+  })
+
+  const known = CHECKLIST_CATEGORIES.map(([name]) => name)
+  const extra = [...new Set(items.map(item => item.category))].filter(name => !known.includes(name))
+  const groups = [...CHECKLIST_CATEGORIES, ...extra.map(name => [name, ''])]
+    .map(([name, blurb]) => ({
+      name, blurb,
+      rows: visible.filter(item => item.category === name),
+      total: items.filter(item => item.category === name).length,
+      open: items.filter(item => item.category === name && !item.is_done).length,
+    }))
+    .filter(group => group.rows.length > 0)
+
+  const done = items.filter(item => item.is_done).length
+  const criticalOpen = items.filter(item => item.priority === 'critical' && !item.is_done).length
+  const overdue = items.filter(item => !item.is_done && item.due_date && item.due_date < todayISO()).length
+  const pct = items.length ? Math.round((done / items.length) * 100) : 0
+  const allCategories = [...new Set([...known, ...extra])]
+
+  return <div className="page checklist-page">
+    <PageHead
+      title="Leaving for two months"
+      intro="Everything that is not a ticket: paperwork, packing, the animals, the housesitters and the build. Saved to the shared trip database — check things off as they land."
+    />
+
+    <section className="cl-dash" aria-label="Checklist progress">
+      <div><strong>{items.length - done}</strong><span>still open</span></div>
+      <div><strong>{done}</strong><span>done</span></div>
+      <div className={criticalOpen ? 'alarm' : ''}><strong>{criticalOpen}</strong><span>critical open</span></div>
+      <div className={overdue ? 'alarm' : ''}><strong>{overdue}</strong><span>past due</span></div>
+      <div className="cl-progress"><i style={{ width: `${pct}%` }} /><span>{pct}% complete</span></div>
+    </section>
+
+    <div className="cl-controls">
+      <div className="cl-filters" role="group" aria-label="Filter tasks">
+        {[['open', 'Open'], ['critical', 'Critical'], ['all', 'Everything'], ['done', 'Done']].map(([key, label]) =>
+          <button key={key} type="button" className={filter === key ? 'active' : ''} onClick={() => setFilter(key)}>{label}</button>)}
+      </div>
+      <select value={owner} onChange={event => setOwner(event.target.value)} aria-label="Filter by owner">
+        <option value="all">Anyone</option>
+        {owners.map(name => <option key={name} value={name}>{name}</option>)}
+      </select>
+      <input type="search" value={query} placeholder="Search tasks…" onChange={event => setQuery(event.target.value)} aria-label="Search tasks" />
+      <button type="button" className="primary" onClick={() => setAdding(value => !value)}>{adding ? 'Cancel' : '+ Add task'}</button>
+    </div>
+
+    {listError && <p className="modal-error">{listError}</p>}
+
+    {adding && <form className="cl-form" onSubmit={submitNew}>
+      <label className="wide">Task<input autoFocus value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} placeholder="What needs doing?" required /></label>
+      <label>Category<select value={draft.category} onChange={event => setDraft({ ...draft, category: event.target.value })}>{allCategories.map(name => <option key={name} value={name}>{name}</option>)}</select></label>
+      <label>Owner<input value={draft.owner} onChange={event => setDraft({ ...draft, owner: event.target.value })} placeholder="Dan, Kei…" /></label>
+      <label>Due<input type="date" value={draft.due_date} onChange={event => setDraft({ ...draft, due_date: event.target.value })} /></label>
+      <label>Priority<select value={draft.priority} onChange={event => setDraft({ ...draft, priority: event.target.value })}>{Object.entries(CHECKLIST_PRIORITIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      <label className="wide">Detail <small>Why it matters, what goes wrong</small><textarea value={draft.detail} onChange={event => setDraft({ ...draft, detail: event.target.value })} /></label>
+      <label className="wide">Link <small>Optional</small><input type="url" value={draft.url} onChange={event => setDraft({ ...draft, url: event.target.value })} /></label>
+      <div className="cl-form-actions"><button type="button" className="secondary" onClick={() => setAdding(false)}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Add task'}</button></div>
+    </form>}
+
+    {groups.length === 0 && <p className="cl-empty">Nothing matches that filter.</p>}
+
+    <div className="cl-groups">{groups.map(group => <section className="cl-group" key={group.name}>
+      <header>
+        <div><h2>{group.name}</h2>{group.blurb && <p>{group.blurb}</p>}</div>
+        <span className="cl-count">{group.open ? `${group.open} of ${group.total} open` : 'All done'}</span>
+      </header>
+      <ul className="cl-list">{group.rows.map(item => {
+        const isOverdue = !item.is_done && item.due_date && item.due_date < todayISO()
+        return <li key={item.id} className={`cl-item cl-${item.priority}${item.is_done ? ' cl-done' : ''}`}>
+          {editingId === item.id
+            ? <form className="cl-form cl-form-inline" onSubmit={submitEdit}>
+                <label className="wide">Task<input autoFocus value={editDraft.title} onChange={event => setEditDraft({ ...editDraft, title: event.target.value })} required /></label>
+                <label>Category<select value={editDraft.category} onChange={event => setEditDraft({ ...editDraft, category: event.target.value })}>{allCategories.map(name => <option key={name} value={name}>{name}</option>)}</select></label>
+                <label>Owner<input value={editDraft.owner} onChange={event => setEditDraft({ ...editDraft, owner: event.target.value })} /></label>
+                <label>Due<input type="date" value={editDraft.due_date} onChange={event => setEditDraft({ ...editDraft, due_date: event.target.value })} /></label>
+                <label>Priority<select value={editDraft.priority} onChange={event => setEditDraft({ ...editDraft, priority: event.target.value })}>{Object.entries(CHECKLIST_PRIORITIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+                <label className="wide">Detail<textarea value={editDraft.detail} onChange={event => setEditDraft({ ...editDraft, detail: event.target.value })} /></label>
+                <label className="wide">Link<input type="url" value={editDraft.url} onChange={event => setEditDraft({ ...editDraft, url: event.target.value })} /></label>
+                <div className="cl-form-actions"><button type="button" className="secondary" onClick={() => setEditingId(null)}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>
+              </form>
+            : <>
+                <label className="cl-check">
+                  <input type="checkbox" checked={item.is_done} onChange={() => toggle(item)} />
+                  <span className="cl-box" aria-hidden="true" />
+                  <span className="sr-only">Mark “{item.title}” {item.is_done ? 'not done' : 'done'}</span>
+                </label>
+                <div className="cl-body">
+                  <div className="cl-title-row">
+                    <h3>{item.title}</h3>
+                    {item.priority !== 'normal' && <b className={`cl-flag cl-flag-${item.priority}`}>{CHECKLIST_PRIORITIES[item.priority]}</b>}
+                  </div>
+                  {item.detail && <p>{item.detail}</p>}
+                  <div className="cl-meta">
+                    {item.owner && <span className="cl-chip">{item.owner}</span>}
+                    {item.due_date && <span className={`cl-chip${isOverdue ? ' cl-chip-late' : ''}`}>{isOverdue ? 'Was due ' : 'Due '}{fmtDate(item.due_date)}</span>}
+                    {item.url && <a className="cl-chip cl-chip-link" href={item.url} target="_blank" rel="noreferrer">Open link</a>}
+                  </div>
+                </div>
+                <div className="cl-actions">
+                  <button type="button" className="secondary" onClick={() => startEdit(item)}>Edit</button>
+                  <button type="button" className="cl-delete" onClick={() => remove(item)} aria-label={`Delete ${item.title}`}>Delete</button>
+                </div>
+              </>}
+        </li>
+      })}</ul>
+    </section>)}</div>
+  </div>
 }
