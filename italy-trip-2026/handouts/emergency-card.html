@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Italy 2026 — Emergency Card</title>
+<style>
+  @page { size: A4 portrait; margin: 8mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Helvetica, Arial, sans-serif; color: #000; font-size: 8pt; }
+
+  .card {
+    height: 127mm; padding: 4.5mm 6mm; border: 1.2pt solid #000;
+    display: flex; flex-direction: column;
+  }
+  .card + .card { margin-top: 0; }
+  .cut { text-align: center; font-size: 6pt; letter-spacing: 2pt; color: #666; margin: 1.5mm 0; }
+
+  .head { display: flex; justify-content: space-between; align-items: baseline;
+          border-bottom: 1.2pt solid #000; padding-bottom: 1.5mm; margin-bottom: 2.5mm; }
+  .head h1 { margin: 0; font-size: 11pt; letter-spacing: .3pt; }
+  .head span { font-size: 7pt; letter-spacing: .8pt; text-transform: uppercase; }
+
+  .cols { display: flex; gap: 5mm; flex: 1; }
+  .col { flex: 1; min-width: 0; }
+  .col.narrow { flex: 0 0 46mm; }
+
+  .big { border: 1.6pt solid #000; padding: 1.5mm 3mm; margin-bottom: 2mm; text-align: center; }
+  .big strong { display: block; font-size: 23pt; line-height: 1; letter-spacing: 1pt; }
+  .big em { display: block; font-style: normal; font-size: 6.6pt; text-transform: uppercase;
+            letter-spacing: 1pt; margin-top: 1mm; }
+  .big p { margin: 1.5mm 0 0; font-size: 6.8pt; line-height: 1.3; }
+
+  h2 { margin: 0 0 1.2mm; font-size: 7pt; text-transform: uppercase; letter-spacing: 1.2pt;
+       border-bottom: .6pt solid #000; padding-bottom: .8mm; }
+  .blk { margin-bottom: 2mm; }
+
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: .5mm 0; vertical-align: top; font-size: 7.2pt; line-height: 1.25; }
+  td.n { text-align: right; white-space: nowrap; font-weight: bold; padding-left: 1.5mm; }
+  td.lbl { color: #000; }
+
+  .fill { border-bottom: .6pt dotted #000; display: inline-block; min-width: 26mm; }
+  .phr td:first-child { font-style: italic; padding-right: 1.5mm; }
+  .phr td:last-child { color: #333; }
+
+  .stays td { font-size: 6.5pt; padding: .45mm 0; line-height: 1.2; }
+  .stays td:first-child { font-weight: bold; white-space: nowrap; padding-right: 1.5mm; }
+  .stays td:last-child { white-space: nowrap; padding-left: 1.5mm; text-align: right; }
+
+  .lost { border: .8pt solid #000; padding: 1.8mm 2.2mm; font-size: 6.8pt; line-height: 1.35; }
+  .lost > b { display: block; text-transform: uppercase; letter-spacing: .8pt; font-size: 6.4pt; margin-bottom: .8mm; }
+  .lost ol { margin: 0; padding-left: 3.5mm; }
+  .lost li { margin-bottom: .6mm; }
+  .foot { margin-top: auto; padding-top: 1.5mm; border-top: .6pt solid #000;
+          font-size: 6.2pt; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<!-- ============ CARD (repeated twice per A4 sheet) ============ -->
+<div class="card">
+  <div class="head">
+    <h1>BARRETT FAMILY &mdash; ITALY 2026</h1>
+    <span>Sep 11 &ndash; Oct 15 &middot; Carry this always</span>
+  </div>
+
+  <div class="cols">
+    <!-- LEFT -->
+    <div class="col narrow">
+      <div class="big">
+        <strong>112</strong>
+        <em>Any emergency, any phone</em>
+        <p>Free. Works with no SIM, no credit, locked screen.
+           Ask for <b>English</b>. Say: ambulanza / polizia / vigili del fuoco.</p>
+      </div>
+
+      <div class="blk">
+        <h2>Direct lines</h2>
+        <table>
+          <tr><td class="lbl">Ambulance &middot; medical</td><td class="n">118</td></tr>
+          <tr><td class="lbl">Police</td><td class="n">113</td></tr>
+          <tr><td class="lbl">Fire</td><td class="n">115</td></tr>
+          <tr><td class="lbl">Sea &middot; coast guard</td><td class="n">1530</td></tr>
+          <tr><td class="lbl">Child helpline</td><td class="n">114</td></tr>
+          <tr><td class="lbl">Car breakdown<br><span style="font-size:6pt">(foreign mobile)</span></td><td class="n">800 116 800</td></tr>
+        </table>
+      </div>
+
+      <div class="blk">
+        <h2>Our phones</h2>
+        <table>
+          <tr><td class="lbl">Dad</td><td class="n"><span class="fill">&nbsp;</span></td></tr>
+          <tr><td class="lbl">Mom</td><td class="n"><span class="fill">&nbsp;</span></td></tr>
+          <tr><td class="lbl">Rhys</td><td class="n"><span class="fill">&nbsp;</span></td></tr>
+          <tr><td class="lbl">Jude</td><td class="n"><span class="fill">&nbsp;</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="col">
+      <div class="blk">
+        <h2>Where we are sleeping</h2>
+        <table class="stays">
+          <tr><td>Sep 11&ndash;13</td><td>Via Antonio Dugnani 1, 20144 <b>MILANO</b></td><td>347 373 9940</td></tr>
+          <tr><td>Sep 13&ndash;15</td><td>Via S. Massimo 9, 10123 <b>TORINO</b></td><td>333 822 7352</td></tr>
+          <tr><td>Sep 15&ndash;19</td><td>Via Vittorio Veneto 16, int. 1, <b>CHIAVARI</b></td><td>333 361 1674</td></tr>
+          <tr><td>Sep 19&ndash;26</td><td>Via dell'Orto 39, 50124 <b>FIRENZE</b></td><td>&mdash;</td></tr>
+          <tr><td>Sep 26&ndash;Oct 3</td><td>Via Appia Nuova 185, int. 9, <b>ROMA</b></td><td>347 512 9390</td></tr>
+          <tr><td>Oct 3&ndash;10</td><td>Lungomare G. Marconi 61, <b>LIDO DI VENEZIA</b></td><td>373 737 0831</td></tr>
+          <tr><td>Oct 10&ndash;14</td><td>St. Peter Lajen 50, 39040 <b>LAION</b> (BZ)</td><td>&mdash;</td></tr>
+          <tr><td>Oct 14&ndash;15</td><td>Via Verbano 1, <b>CASORATE SEMPIONE</b></td><td>&mdash;</td></tr>
+        </table>
+      </div>
+
+      <div class="blk">
+        <h2>Say this in Italian</h2>
+        <table class="phr">
+          <tr><td>Mi sono perso / persa.</td><td>I am lost.</td></tr>
+          <tr><td>Ho bisogno di aiuto.</td><td>I need help.</td></tr>
+          <tr><td>Chiamate un'ambulanza.</td><td>Call an ambulance.</td></tr>
+          <tr><td>Chiamate la polizia.</td><td>Call the police.</td></tr>
+          <tr><td>Non parlo italiano.</td><td>I don't speak Italian.</td></tr>
+          <tr><td>Dov'&egrave; il pronto soccorso?</td><td>Where is the ER?</td></tr>
+          <tr><td>Sono allergico/a a&hellip;</td><td>I am allergic to&hellip;</td></tr>
+        </table>
+      </div>
+
+      <div class="lost">
+        <b>If you get separated</b>
+        <ol>
+          <li><b>Stop and stay put</b> for 15 minutes. We will come back to where we lost you.</li>
+          <li>If you must move: go back to the <b>last place we were all together</b>.</li>
+          <li>No phone? Ask a <b>shop</b>, a <b>pharmacy (farmacia)</b>, or anyone in uniform. Show them this card.</li>
+          <li>Real trouble &mdash; call <b>112</b>. It is free from any phone.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span><b>Passport:</b> photo saved offline on your phone &middot; original stays at the apartment</span>
+    <span><b>US Embassy Rome</b> +39 06 46741</span>
+  </div>
+</div>
+
+<div class="cut">&#9986; &nbsp; C U T &nbsp; H E R E &nbsp; &#9986;</div>
+
+<div class="card">
+  <div class="head">
+    <h1>BARRETT FAMILY &mdash; ITALY 2026</h1>
+    <span>Sep 11 &ndash; Oct 15 &middot; Carry this always</span>
+  </div>
+
+  <div class="cols">
+    <div class="col narrow">
+      <div class="big">
+        <strong>112</strong>
+        <em>Any emergency, any phone</em>
+        <p>Free. Works with no SIM, no credit, locked screen.
+           Ask for <b>English</b>. Say: ambulanza / polizia / vigili del fuoco.</p>
+      </div>
+      <div class="blk">
+        <h2>Direct lines</h2>
+        <table>
+          <tr><td class="lbl">Ambulance &middot; medical</td><td class="n">118</td></tr>
+          <tr><td class="lbl">Police</td><td class="n">113</td></tr>
+          <tr><td class="lbl">Fire</td><td class="n">115</td></tr>
+          <tr><td class="lbl">Sea &middot; coast guard</td><td class="n">1530</td></tr>
+          <tr><td class="lbl">Child helpline</td><td class="n">114</td></tr>
+          <tr><td class="lbl">Car breakdown<br><span style="font-size:6pt">(foreign mobile)</span></td><td class="n">800 116 800</td></tr>
+        </table>
+      </div>
+      <div class="blk">
+        <h2>Our phones</h2>
+        <table>
+          <tr><td class="lbl">Dad</td><td class="n"><span class="fill">&nbsp;</span></td></tr>
+          <tr><td class="lbl">Mom</td><td class="n"><span class="fill">&nbsp;</span></td></tr>
+          <tr><td class="lbl">Rhys</td><td class="n"><span class="fill">&nbsp;</span></td></tr>
+          <tr><td class="lbl">Jude</td><td class="n"><span class="fill">&nbsp;</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="blk">
+        <h2>Where we are sleeping</h2>
+        <table class="stays">
+          <tr><td>Sep 11&ndash;13</td><td>Via Antonio Dugnani 1, 20144 <b>MILANO</b></td><td>347 373 9940</td></tr>
+          <tr><td>Sep 13&ndash;15</td><td>Via S. Massimo 9, 10123 <b>TORINO</b></td><td>333 822 7352</td></tr>
+          <tr><td>Sep 15&ndash;19</td><td>Via Vittorio Veneto 16, int. 1, <b>CHIAVARI</b></td><td>333 361 1674</td></tr>
+          <tr><td>Sep 19&ndash;26</td><td>Via dell'Orto 39, 50124 <b>FIRENZE</b></td><td>&mdash;</td></tr>
+          <tr><td>Sep 26&ndash;Oct 3</td><td>Via Appia Nuova 185, int. 9, <b>ROMA</b></td><td>347 512 9390</td></tr>
+          <tr><td>Oct 3&ndash;10</td><td>Lungomare G. Marconi 61, <b>LIDO DI VENEZIA</b></td><td>373 737 0831</td></tr>
+          <tr><td>Oct 10&ndash;14</td><td>St. Peter Lajen 50, 39040 <b>LAION</b> (BZ)</td><td>&mdash;</td></tr>
+          <tr><td>Oct 14&ndash;15</td><td>Via Verbano 1, <b>CASORATE SEMPIONE</b></td><td>&mdash;</td></tr>
+        </table>
+      </div>
+      <div class="blk">
+        <h2>Say this in Italian</h2>
+        <table class="phr">
+          <tr><td>Mi sono perso / persa.</td><td>I am lost.</td></tr>
+          <tr><td>Ho bisogno di aiuto.</td><td>I need help.</td></tr>
+          <tr><td>Chiamate un'ambulanza.</td><td>Call an ambulance.</td></tr>
+          <tr><td>Chiamate la polizia.</td><td>Call the police.</td></tr>
+          <tr><td>Non parlo italiano.</td><td>I don't speak Italian.</td></tr>
+          <tr><td>Dov'&egrave; il pronto soccorso?</td><td>Where is the ER?</td></tr>
+          <tr><td>Sono allergico/a a&hellip;</td><td>I am allergic to&hellip;</td></tr>
+        </table>
+      </div>
+      <div class="lost">
+        <b>If you get separated</b>
+        <ol>
+          <li><b>Stop and stay put</b> for 15 minutes. We will come back to where we lost you.</li>
+          <li>If you must move: go back to the <b>last place we were all together</b>.</li>
+          <li>No phone? Ask a <b>shop</b>, a <b>pharmacy (farmacia)</b>, or anyone in uniform. Show them this card.</li>
+          <li>Real trouble &mdash; call <b>112</b>. It is free from any phone.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span><b>Passport:</b> photo saved offline on your phone &middot; original stays at the apartment</span>
+    <span><b>US Embassy Rome</b> +39 06 46741</span>
+  </div>
+</div>
+
+</body>
+</html>
