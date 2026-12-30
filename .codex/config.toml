@@ -1,0 +1,3 @@
+[mcp_servers.chrome-real]
+command = "npx"
+args = ["-y", "chrome-devtools-mcp@latest", "--autoConnect"]
