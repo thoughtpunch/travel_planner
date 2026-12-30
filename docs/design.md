@@ -75,7 +75,7 @@ itinerary(id, run_id, structure, total_party_price, currency,
 6. **Envelope assumed cheaper without evidence** → both structures priced;
    long-gap warning.
 
-## Open questions for the user / Claude Code at build time
+## Open questions for the user / coding agent at build time
 
 - SerpAPI tier: free (100/mo, one lean run) or paid (~$75/mo)? Determines
   whether full sweep is even runnable.

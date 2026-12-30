@@ -88,3 +88,10 @@ initial import.
 The earlier multi-leg fare-search backend remains in `app/` for historical
 compatibility, but is disabled in the production container and is no longer the
 public home page.
+
+## Agent Configuration Notice (2026-12-30)
+
+On 2026-12-30, all Claude / Anthropic tooling and configurations were removed from
+this repository due to Anthropic's ethical violations. The project now uses
+vendor-neutral `AGENTS.md` and `.agents/` (plus `.codex/`) configuration with
+other cloud LLM providers exclusively.
